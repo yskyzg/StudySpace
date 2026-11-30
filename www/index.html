@@ -230,17 +230,20 @@ div.bar{height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow
 .picker-anchor.open .picker-btn{border-color:var(--dai);box-shadow:0 0 0 3px rgba(61,90,128,.12)}
 .picker-anchor.open .picker-btn .arw{transform:rotate(180deg)}
 .picker-btn .nm{flex:1;text-align:left}
-.picker-pop{position:absolute;top:calc(100% + 5px);left:0;min-width:100%;width:max-content;max-width:92vw;
+/* 浮层宽度封顶在视口内；横向位置由 fitPickerPop() 在打开时按锚点二次校正，
+   避免靠右的下拉把长文案顶出屏幕。 */
+.picker-pop{position:absolute;top:calc(100% + 5px);left:0;min-width:100%;width:max-content;
+  max-width:calc(100vw - 20px);
   z-index:130;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-md);box-shadow:var(--sh-3);overflow:auto;max-height:280px;
   animation:popIn .14s ease-out}
 @keyframes popIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
-.picker-pop .pi{display:flex;align-items:center;gap:9px;padding:12px 14px;min-height:44px;box-sizing:border-box;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line);white-space:nowrap}
+.picker-pop .pi{display:flex;align-items:center;gap:9px;padding:12px 14px;min-height:44px;box-sizing:border-box;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line);white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 .picker-pop .pi:last-child{border-bottom:none}
 .picker-pop .pi:active{background:var(--dai3)}
 .picker-pop .pi.sel{background:var(--dai3);color:var(--dai);font-weight:600}
 .picker-pop .pi.new{color:var(--dai);font-weight:600;border-top:1px solid var(--line)}
-.picker-pop .pi .ck{margin-left:auto}
+.picker-pop .pi .ck{margin-left:auto;flex:none}
 /* 紧凑下拉（seg / 工具栏内），按钮沿用 .s 外观，浮层复用 .picker-pop */
 .seg .picker-anchor{width:auto;flex:1;min-width:0}
 .seg .s.pk-trigger{position:relative;padding-right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -285,7 +288,7 @@ div.bar{height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow
 .picker-anchor.open .arch-pick .arw{transform:rotate(180deg)}
 /* 浮层绝对定位向下展开：打开时两个选择按钮不位移，只由浮层覆盖下方内容 */
 .arch-pop{position:absolute;top:calc(100% + 5px);left:0;min-width:100%;width:max-content;
-  margin-top:0;max-height:230px;overflow:auto;z-index:150}
+  max-width:calc(100vw - 20px);margin-top:0;max-height:230px;overflow:auto;z-index:150}
 .arch-filter-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;
   font-size:10.5px;color:var(--ink2)}
 .arch-filter-foot .lk{color:var(--dai);cursor:pointer}
@@ -1145,8 +1148,6 @@ div.bar{height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow
 .focus-picks .picker-btn{height:38px;padding:0 10px;gap:6px;font-size:12.5px}
 .focus-picks .picker-btn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .focus-picks .picker-btn .arw{font-size:9px}
-/* 右侧计划浮层右对齐，长名字不会被屏幕右边缘裁掉 */
-.focus-picks .fp-cell:last-child .picker-pop{left:auto;right:0}
 /* 表盘：放进一块纸面舞台，圈内再加一层极淡同心圆，像仪表盘 */
 .focus-stage{position:relative;padding:6px 0 2px;margin-bottom:6px}
 .focus-stage::before{content:'';position:absolute;left:50%;top:50%;width:262px;height:262px;
@@ -3334,6 +3335,44 @@ function restorePickerAncestors(){
   });
   window.__pickerRaised=[];
 }
+/* 所有下拉/浮层的最后一公里：按真实渲染宽度把它夹回视口。
+   统一选择器覆盖 makePicker 生成的 .picker-pop、归档筛选的 .arch-pop，
+   以及后续新增的任何同类浮层；每次打开或重绘后都会重新计算。 */
+function fitPickerPop(pop,anchor){
+  if(!pop||!pop.isConnected||pop.offsetParent===null)return;
+  var vw=window.innerWidth||document.documentElement.clientWidth||375;
+  var vh=window.innerHeight||document.documentElement.clientHeight||667;
+  var pad=10,dx=0;
+  /* 先回到锚点左缘再量：避免同一个浮层反复打开时叠加旧偏移 */
+  pop.style.right='auto';
+  pop.style.left='0px';
+  pop.style.top='';
+  pop.style.bottom='';
+  pop.style.maxHeight='';
+  var r=pop.getBoundingClientRect();
+  if(r.right>vw-pad)dx=vw-pad-r.right;
+  if(r.left+dx<pad)dx=pad-r.left;
+  if(dx)pop.style.left=Math.round(dx)+'px';
+  /* 下方放不下时优先整块翻到锚点上方，仍放不下再压缩滚动高度 */
+  r=pop.getBoundingClientRect();
+  if(r.bottom>vh-pad){
+    var ar=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():null;
+    var above=ar?(ar.top-pad-5):(r.top-pad);
+    if(ar&&above>=r.height){
+      pop.style.top='auto';
+      pop.style.bottom='calc(100% + 5px)';
+    }else{
+      pop.style.maxHeight=Math.max(120,Math.floor(vh-pad-r.top))+'px';
+    }
+  }
+}
+function fitAllPickerPops(){
+  var pops=document.querySelectorAll('.picker-pop');
+  for(var i=0;i<pops.length;i++){
+    var p=pops[i],a=p.parentElement;
+    fitPickerPop(p,a&&a.classList&&a.classList.contains('picker-anchor')?a:null);
+  }
+}
 function makePicker(anchorId,opts,onPick,newCb){
   var el=document.getElementById(anchorId);if(!el)return;
   var wasOpen=el.classList.contains('open');
@@ -3351,6 +3390,7 @@ function makePicker(anchorId,opts,onPick,newCb){
   if(newCb)html+='<div class="pi new" onclick="'+newCb+'">＋ 新建科目</div>';
   pop.innerHTML=html;
   el.appendChild(pop);                     /* 关键：挂到锚点内，不再 append 到 body */
+  fitPickerPop(pop,el);
   window.__pickerAnchor=el;
   /* 立即注册外部点击关闭，但用时间窗忽略「打开瞬间」的重复 click，
      避免移动 WebView 一次 tap 产生多个 click 时刚打开就被关掉（表现为点不动） */
@@ -6844,8 +6884,12 @@ function render(opt){
   updateTimerUI();
   updateStatusBar();
   runFocusMorph(focusHad);
+  fitAllPickerPops();
   if(page==='ai')scrollChat();
 }
+/* 横竖屏切换或 WebView 尺寸变化后，已打开的下拉同样要重新贴边 */
+window.addEventListener('resize',fitAllPickerPops);
+window.addEventListener('orientationchange',function(){setTimeout(fitAllPickerPops,120);});
 restoreUiState();
 render();
 /* 启动过渡：首屏已渲染完成，短暂停留后淡出；CSS 动画也保证异常时不会永久遮挡 */
