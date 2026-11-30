@@ -1,7 +1,7 @@
 {
   "appId": "com.studywr.pomodoro",
   "appName": "StudySpace",
-  "webDir": "www",
+  "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https"

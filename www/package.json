@@ -4,7 +4,8 @@
   "private": true,
   "description": "StudySpace - Capacitor APK 打包骨架",
   "scripts": {
-    "sync": "cap sync android",
+    "prepare:web": "mkdir -p dist && cp index.html dist/index.html",
+    "sync": "npm run prepare:web && cap sync android",
     "build:apk": "npm run sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
