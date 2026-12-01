@@ -2047,29 +2047,13 @@ function dayDiff(a,b){return Math.round((parseDay(a)-parseDay(b))/86400000);}
 function weekCn(ds){return ['周日','周一','周二','周三','周四','周五','周六'][parseDay(ds).getDay()];}
 function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function safeImg(s){return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(s||'')?s:'';}
 function minutes(sec){return Math.round(sec/60);}
 /* 时长显示：精确到秒，保留原始秒数（不再四舍五入丢秒） */
-function fmtDur(sec){
-  sec=Math.max(0,Math.floor(Number(sec)||0));
-  var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
-  if(h)return h+' 小时 '+m+' 分 '+s+' 秒';
-  if(m)return m+' 分 '+s+' 秒';
-  return s+' 秒';
-}
+function fmtDur(sec){sec=Math.max(0,Math.floor(Number(sec)||0));var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return h?h+' 小时 '+m+' 分 '+s+' 秒':(m?m+' 分 '+s+' 秒':s+' 秒');}
 /* 汇总时长：小时+分钟，周报与统计摘要用，避免「0 秒」把主数值拉长 */
-function fmtHM(sec){
-  sec=Math.max(0,Math.floor(Number(sec)||0));
-  var h=Math.floor(sec/3600),m=Math.round((sec%3600)/60);
-  if(m===60){h++;m=0;}
-  if(h)return h+' 小时'+(m?' '+m+' 分':'');
-  if(m)return m+' 分钟';
-  return sec>0?'不足 1 分钟':'0 分钟';
-}
-function fmtClock(sec){
-  sec=Math.max(0,Math.floor(Number(sec)||0));
-  var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
-  return (h?h+':':'')+('0'+m).slice(-2)+':'+('0'+s).slice(-2);
-}
+function fmtHM(sec){sec=Math.max(0,Math.floor(Number(sec)||0));var h=Math.floor(sec/3600),m=Math.round((sec%3600)/60);if(m===60){h++;m=0;}return h?h+' 小时'+(m?' '+m+' 分':''):(m?m+' 分钟':(sec>0?'不足 1 分钟':'0 分钟'));}
+function fmtClock(sec){sec=Math.max(0,Math.floor(Number(sec)||0));var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return (h?h+':':'')+('0'+m).slice(-2)+':'+('0'+s).slice(-2);}
 /* 状态栏：真实时钟 + 累计学习天数 */
 function nowClock(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);}
 function studyDays(){
@@ -2097,33 +2081,16 @@ function aiPrompts(){
   return p.length?p:AI_PROMPTS_DEFAULT;
 }
 /* 提示词库是全局预设；每个会话各存一个 promptName，互不干扰 */
-function getChatPrompt(chat){
-  var ps=aiPrompts();
-  for(var i=0;i<ps.length;i++)if(ps[i].name===(chat&&chat.promptName))return ps[i];
-  for(var j=0;j<ps.length;j++)if(ps[j].name===((S.aiConfig||{}).defaultPrompt))return ps[j];
-  return ps[0]||{name:'',text:''};
-}
+function getChatPrompt(chat){var ps=aiPrompts();for(var i=0;i<ps.length;i++)if(ps[i].name===(chat&&chat.promptName))return ps[i];for(var j=0;j<ps.length;j++)if(ps[j].name===((S.aiConfig||{}).defaultPrompt))return ps[j];return ps[0]||{name:'',text:''};}
 function setChatPrompt(name){
   var chat=S.chats.filter(function(c){return c.id===chatOpenId;})[0];if(!chat)return;
   chat.promptName=name;save();render();toast('本会话已切换提示词');
 }
 /* 提示音配置：start/end/fifteen/five 各自 on 开关 + name（system 或自定义名）+ data（dataURL/空=系统音）
    endAgainOnManual：倒计时到点已响过一次后，再主动点「结束并记录」是否重响 */
-function soundCfgBlank(){
-  return {start:{on:false,name:'system',data:''},
-          end:{on:false,name:'system',data:''},
-          fifteen:{on:false,name:'system',data:''},
-          five:{on:false,name:'system',data:''},
-          endAgainOnManual:false,
-          screenOn:true};
-}
-function makeEmpty(){
-  return {subjects:[],goals:{dailyMinutes:120,weeklyMinutes:600},subjectGoals:{},
-    sessions:[],plans:[],longPlans:[],mistakes:[],reviews:[],chats:[],archives:[],weeklyReports:[],
-    /* 打卡来源：'focus'=有专注记录，'plan'=完成计划；历史数据缺字段时由 migrate 补空 */
-    checkins:{},
-    profile:{nickname:'学习者',purpose:''},aiConfig:aiCfgBlank(),soundCfg:soundCfgBlank()};
-}
+function soundCfgBlank(){return {start:{on:false,name:'system',data:''},end:{on:false,name:'system',data:''},fifteen:{on:false,name:'system',data:''},five:{on:false,name:'system',data:''},endAgainOnManual:false,screenOn:true};}
+/* 打卡来源：'focus'=有专注记录，'plan'=完成计划；历史数据缺字段时由 migrate 补空 */
+function makeEmpty(){return {subjects:[],goals:{dailyMinutes:120,weeklyMinutes:600},subjectGoals:{},sessions:[],plans:[],longPlans:[],mistakes:[],reviews:[],chats:[],archives:[],weeklyReports:[],checkins:{},profile:{nickname:'学习者',purpose:''},aiConfig:aiCfgBlank(),soundCfg:soundCfgBlank()};}
 /* 迁移容错：老数据缺字段时补齐，保证升级不报错、不丢数据 */
 function migrate(s){
   if(!s||!s.subjects)return s;
@@ -2157,7 +2124,7 @@ function migrate(s){
   if(typeof s.aiConfig.defaultPrompt!=='string')s.aiConfig.defaultPrompt='';
   s.mistakes.forEach(function(m){
     m.type=m.type||'';m.reason=m.reason||'';m.answer=m.answer||'';
-    m.knowledge=m.knowledge||[];m.img=m.img||'';m.answerImg=m.answerImg||'';
+    m.knowledge=m.knowledge||[];m.img=safeImg(m.img);m.answerImg=safeImg(m.answerImg);
     m.nextReview=m.nextReview||m.date||today();m.stage=m.stage||0;m.reviewed=m.reviewed||0;
     m.lastReview=m.lastReview||'';
   });
@@ -2166,7 +2133,7 @@ function migrate(s){
     var key=String(sub.color||'').toUpperCase();
     if(LEGACY_COLORS[key]!=null)sub.color=PALETTE[LEGACY_COLORS[key]].c;
   });
-  s.reviews.forEach(function(r){r.subjects=r.subjects||[];});
+  s.reviews.forEach(function(r){r.subjects=r.subjects||[];});(s.chats||[]).forEach(function(c){(c.messages||[]).forEach(function(msg){msg.img=safeImg(msg.img);});});
   return s;
 }
 /* 读取单个存储槽：解析失败返回 null，绝不在此覆盖原始数据 */
@@ -2373,18 +2340,7 @@ function setArchByMonth(){
 }
 function cloneData(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return null;}}
 /* 归档年月树：[{y:'2026',ms:['11','10']}, ...] 年/月均倒序（新的在前），自动跨年分组 */
-function archTree(){
-  var map={};
-  (S.archives||[]).forEach(function(a){
-    if(!a.month||a.month.length<7)return;
-    var y=a.month.slice(0,4),m=a.month.slice(5,7);
-    if(!map[y])map[y]={};
-    map[y][m]=true;
-  });
-  return Object.keys(map).sort().reverse().map(function(y){
-    return {y:y,ms:Object.keys(map[y]).sort().reverse()};
-  });
-}
+function archTree(){var map={};(S.archives||[]).forEach(function(a){if(!a.month||a.month.length<7)return;var y=a.month.slice(0,4),m=a.month.slice(5,7);if(!map[y])map[y]={};map[y][m]=true;});return Object.keys(map).sort().reverse().map(function(y){return {y:y,ms:Object.keys(map[y]).sort().reverse()};});}
 /* 当前筛选月份已无数据时，自动跳到仍有归档的年月；「全部」视图保持不变 */
 function syncArchMonth(){
   archOpenPop=null;
@@ -2452,18 +2408,7 @@ function archiveGoals(){
 }
 /* ============ 计划数据统一读取：当前计划 + 归档里的完整快照 ============ */
 /* 归档后计划仍要在月历、当日详情、逾期提醒里可见，所以统一从这里取数；__archived 标记来源 */
-function archivedPlanList(ds){
-  var out=[];
-  (S.archives||[]).forEach(function(a){
-    if(a.kind!=='plan'||!a.data)return;
-    var p=cloneData(a.data);if(!p)return;
-    p.date=p.date||a.date||'';
-    if(ds&&p.date!==ds)return;
-    p.__archId=a.id;p.__archived=true;
-    out.push(p);
-  });
-  return out;
-}
+function archivedPlanList(ds){var out=[];(S.archives||[]).forEach(function(a){if(a.kind!=='plan'||!a.data)return;var p=cloneData(a.data);if(!p)return;p.date=p.date||a.date||'';if(ds&&p.date!==ds)return;p.__archId=a.id;p.__archived=true;out.push(p);});return out;}
 function plansOn(ds){return S.plans.filter(function(p){return p.date===ds;}).concat(archivedPlanList(ds));}
 function allPlans(){return S.plans.concat(archivedPlanList(''));}
 /* 逾期未完成：原定日期早于今天且未完成，按日期由早到晚，首页与计划页都排在最前 */
@@ -2535,17 +2480,7 @@ function setPlanRateScope(scope){
   var ph=document.querySelector('.ph-scope');
   if(ph)animateSegLiquid(ph,ph.getAttribute('data-liq-key')||'plan#scope');
 }
-function todayPlanCtx(){
-  var t=today();
-  var active=S.plans.filter(function(p){return p.date===t;});
-  var undone=active.filter(function(p){return !p.done;});
-  var done=active.filter(function(p){return p.done;});
-  var archivedDone=(S.archives||[]).filter(function(a){
-    return a.kind==='plan'&&a.date===t&&a.data&&a.data.done;}).length;
-  var total=active.length+archivedDone;
-  return {active:active,undone:undone,done:done,archivedDone:archivedDone,
-    total:total,rate:planProgressNow()};
-}
+function todayPlanCtx(){var t=today(),active=S.plans.filter(function(p){return p.date===t;}),undone=active.filter(function(p){return !p.done;}),done=active.filter(function(p){return p.done;}),archivedDone=(S.archives||[]).filter(function(a){return a.kind==='plan'&&a.date===t&&a.data&&a.data.done;}).length,total=active.length+archivedDone;return {active:active,undone:undone,done:done,archivedDone:archivedDone,total:total,rate:planProgressNow()};}
 /* 单条长期计划归档：完整数据存进归档，从长期计划与首页倒计时移出 */
 function pushLongPlanArchive(p){
   var line='目标 '+String(p.targetDate||'')+' · 完成 '+(Number(p.progress)||0)+'%'+
@@ -2698,13 +2633,7 @@ function queueMilestones(){
   }
 }
 /* 主按钮文案：没开始 / 暂停中 / 运行中 —— 暂停后明确显示「继续」 */
-function timerActionLabel(){
-  if(T.running)return '暂停';
-  var started=T.elapsed>0||T.overtime>0||
-    (T.mode==='down'&&T.remain<(T.phase==='focus'?T.focusMin:T.restMin)*60);
-  if(!started)return '开始专注';
-  return T.phase==='focus'?'继续专注':'继续休息';
-}
+function timerActionLabel(){if(T.running)return '暂停';if(!(T.elapsed>0||T.overtime>0||(T.mode==='down'&&T.remain<(T.phase==='focus'?T.focusMin:T.restMin)*60)))return '开始专注';return T.phase==='focus'?'继续专注':'继续休息';}
 /* 分裂按钮里的短文案：半宽胶囊放不下「继续专注」，只留动词 */
 function timerShortLabel(){
   if(T.running)return '暂停';
@@ -2716,14 +2645,7 @@ function focusSplitNow(){
     (T.mode==='down'&&T.remain<(T.phase==='focus'?T.focusMin:T.restMin)*60));
 }
 /* 专注控制键的小图标（线宽/尺寸跟着 CSS 的 .si 走） */
-function focusIco(k){
-  var p={
-    play:'<path d="M8 5.4l10 6.6-10 6.6z" fill="currentColor" stroke="none"/>',
-    pause:'<path d="M8.5 5.2h3v13.6h-3zM12.5 5.2h3v13.6h-3z" fill="currentColor" stroke="none"/>',
-    check:'<path d="M5.4 12.6l4.3 4.3L18.8 7.4"/>'
-  }[k]||'';
-  return '<svg class="si" viewBox="0 0 24 24">'+p+'</svg>';
-}
+function focusIco(k){var p={play:'<path d="M8 5.4l10 6.6-10 6.6z" fill="currentColor" stroke="none"/>',pause:'<path d="M8.5 5.2h3v13.6h-3zM12.5 5.2h3v13.6h-3z" fill="currentColor" stroke="none"/>',check:'<path d="M5.4 12.6l4.3 4.3L18.8 7.4"/>'}[k]||'';return '<svg class="si" viewBox="0 0 24 24">'+p+'</svg>';}
 /* 把「从本段开始累计流逝的秒数」换算成当前显示值。
    runStart 固定为本段开始时刻，delta 是累计值（不是每帧增量），
    所以息屏/后台被冻结多少次都不丢秒；必要时跨多个专注/休息段。 */
@@ -2826,7 +2748,7 @@ function updateTimerUI(){
   var mn=document.getElementById('miniTime');
   if(mn)mn.textContent=over?'超时 +'+fmtSec(T.overtime):fmtSec(T.mode==='down'?T.remain:T.elapsed);
   var mn2=document.getElementById('miniName');
-  if(mn2)mn2.textContent=(T.phase==='focus'?'专注':'休息')+(T.subjectId&&subjById(T.subjectId)?' · '+subjById(T.subjectId).name:'');
+  var sn=T.subjectId&&subjById(T.subjectId);if(mn2)mn2.textContent=(T.phase==='focus'?'专注':'休息')+(sn?' · '+sn.name:'');
   var btn=document.getElementById('mainTimerBtn');
   if(btn){
     var ii=btn.querySelector('.sii'),bb=btn.querySelector('.sib');
@@ -2956,7 +2878,7 @@ function toggleNote(el){
   if(wasOn)return;
   if(typeof closePicker==='function')closePicker();   /* 注释与下拉互斥 */
   var pop=document.createElement('div');pop.id='notePop';
-  pop.innerHTML=el.getAttribute('data-note')||'';
+  pop.textContent=el.getAttribute('data-note')||'';
   document.body.appendChild(pop);
   var r=el.getBoundingClientRect();
   var pw=pop.offsetWidth||240,ph=pop.offsetHeight||60;
@@ -2983,20 +2905,9 @@ function togglePFold(k){
   try{localStorage.setItem(FOLD_KEY,JSON.stringify(_fold));}catch(e){}
   render({anchor:'fold_'+k});
 }
-function pFoldBtn(k){
-  var f=isPFold(k);
-  return '<span class="fold-btn'+(f?' on':'')+'" onclick="event.stopPropagation();togglePFold(\''+k+'\')"'+
-    ' aria-label="'+(f?'展开':'收起')+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+
-    '<path d="M6 9.5l6 6 6-6"/></svg></span>';
-}
-function pFoldHead(k,title,count,extra){
-  return '<div class="sec-title" id="fold_'+k+'"'+(extra?' style="'+extra+'"':'')+'>'+
-    '<span>'+title+'</span><span class="st-right">'+
-      (count?'<span class="more">'+count+'</span>':'')+pFoldBtn(k)+'</span></div>';
-}
-function pFoldBody(k,html){
-  return '<div class="fold-wrap'+(isPFold(k)?' hide':'')+'">'+html+'</div>';
-}
+function pFoldBtn(k){var f=isPFold(k);return '<span class="fold-btn'+(f?' on':'')+'" onclick="event.stopPropagation();togglePFold(\''+k+'\')" aria-label="'+(f?'展开':'收起')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></span>';}
+function pFoldHead(k,title,count,extra){return '<div class="sec-title" id="fold_'+k+'"'+(extra?' style="'+extra+'"':'')+'><span>'+title+'</span><span class="st-right">'+(count?'<span class="more">'+count+'</span>':'')+pFoldBtn(k)+'</span></div>';}
+function pFoldBody(k,html){return '<div class="fold-wrap'+(isPFold(k)?' hide':'')+'">'+html+'</div>';}
 
 function closeSheet(){closeNote();document.getElementById('sheetRoot').innerHTML='';document.getElementById('confirmRoot').innerHTML='';}
 /* sheet(标题, 正文, 底部按钮, 说明)：说明只显示成标题旁的小 i 图标 */
@@ -3007,10 +2918,8 @@ function sheet(title,body,foot,note){
     body+'<div class="sheet-foot">'+(foot||'<button class="btn primary block" onclick="closeSheet()">完成</button>')+'</div>'+
     '</div></div>';
 }
-function confirmDo(title,desc,fn){
-  window.__confirmFn=fn;
-  document.getElementById('confirmRoot').innerHTML=
-    '<div class="mask"><div class="confirm"><div class="t">'+title+'</div><div class="d">'+desc+'</div>'+
+function confirmDo(title,desc,fn){window.__confirmFn=fn;document.getElementById('confirmRoot').innerHTML=
+    '<div class="mask"><div class="confirm"><div class="t">'+esc(title)+'</div><div class="d">'+esc(desc)+'</div>'+
     '<div class="sheet-foot"><button class="btn ghost" onclick="closeSheet()">取消</button>'+
     '<button class="btn danger" onclick="var f=window.__confirmFn;closeSheet();if(f)f()">确定</button></div></div></div>';
 }
@@ -4060,24 +3969,20 @@ function planTypeDropdown(){
   var s=window.__planSubject?subjById(window.__planSubject):null;
   var types=s?(s.types||[]):[];
   var h='<div class="picker-anchor" id="typePick"><div class="picker-btn" onclick="toggleTypePop(event)">'+
-    '<span class="nm'+(window.__planType?'':' muted')+'" id="typePickLabel">'+typeLabel()+'</span><span class="arw">▼</span></div>';
+    '<span class="nm'+(window.__planType?'':' muted')+'" id="typePickLabel">'+esc(typeLabel())+'</span><span class="arw">▼</span></div>';
   h+='<div class="picker-pop" id="typePop" style="display:none;position:static;margin-top:4px;width:100%">';
   h+='<div class="pi" onclick="pickPlanType(\'__none__\')">不选题型（选填）</div>';
-  types.forEach(function(t){h+='<div class="pi" onclick="pickPlanType(\''+esc(t)+'\')">'+esc(t)+(window.__planType===t?' <span class="ck">✓</span>':'')+'</div>';});
+  types.forEach(function(t){h+='<div class="pi" data-t="'+esc(t)+'" onclick="pickPlanType(this.dataset.t)">'+esc(t)+(window.__planType===t?' <span class="ck">✓</span>':'')+'</div>';});
   h+='<div class="pi new" onclick="pickPlanType(\'__custom__\')">＋ 自定义（手动输入）</div>';
   h+='</div></div>';
   return h;
 }
-function typeLabel(){
-  if(window.__planType==='__custom__')return '自定义题型';
-  if(window.__planType)return esc(window.__planType);
-  return '不选题型（选填）';
-}
+function typeLabel(){return window.__planType==='__custom__'?'自定义题型':(window.__planType||'不选题型（选填）');}
 function toggleTypePop(e){
   var p=document.getElementById('typePop');if(!p)return;
   var willOpen=(p.style.display==='none');
   p.style.display=willOpen?'block':'none';
-  if(willOpen&&e){e.stopPropagation();setTimeout(function(){document.addEventListener('click',closeTypePopOnce);},0);}
+  if(willOpen&&e){e.stopPropagation();document.removeEventListener('click',closeTypePopOnce);setTimeout(function(){document.addEventListener('click',closeTypePopOnce);},0);}
 }
 function closeTypePopOnce(){var p=document.getElementById('typePop');if(p&&p.style.display!=='none')p.style.display='none';document.removeEventListener('click',closeTypePopOnce);}
 function pickPlanType(v){
@@ -4275,16 +4180,7 @@ function longPlans(){
     return String(a.targetDate||'').localeCompare(String(b.targetDate||''));
   });
 }
-function lpMeta(p){
-  var target=p.targetDate||today(),left=dayDiff(target,today());
-  var prog=Math.max(0,Math.min(100,Number(p.progress)||0));
-  var total=Math.max(1,dayDiff(target,p.startDate||today())+1);
-  var passed=Math.max(0,Math.min(total,total-left));
-  var state=p.done?'done':left<0?'overdue':'running';
-  return {left:left,progress:prog,state:state,total:total,passed:passed,
-    badge:p.done?'已完成':left<0?'已逾期':'进行中',
-    leftText:p.done?'已完成':left<0?('逾期 '+(-left)):(left===0?'今天到期':String(left))};
-}
+function lpMeta(p){var target=p.targetDate||today(),left=dayDiff(target,today()),prog=Math.max(0,Math.min(100,Number(p.progress)||0)),total=Math.max(1,dayDiff(target,p.startDate||today())+1),passed=Math.max(0,Math.min(total,total-left)),state=p.done?'done':left<0?'overdue':'running';return {left:left,progress:prog,state:state,total:total,passed:passed,badge:p.done?'已完成':left<0?'已逾期':'进行中',leftText:p.done?'已完成':left<0?('逾期 '+(-left)):(left===0?'今天到期':String(left))};}
 function lpCardHtml(p){
   var m=lpMeta(p);
   return '<div class="lp-card"><div class="lp-top"><span class="lp-name">'+esc(p.title||'未命名长期计划')+'</span>'+
@@ -4821,14 +4717,7 @@ function sdInit(id){
   sdSubject=id;sdYear=today().slice(0,4);sdMonth=today().slice(5,7);sdDay='';
 }
 function sdDaysIn(y,m){return new Date(Number(y),Number(m),0).getDate();}
-function sdRange(){
-  if(!sdMonth)return {from:sdYear+'-01-01',to:sdYear+'-12-31',label:sdYear+' 年',short:'全年'};
-  var mm=('0'+sdMonth).slice(-2),last=sdDaysIn(sdYear,sdMonth);
-  if(!sdDay)return {from:sdYear+'-'+mm+'-01',to:sdYear+'-'+mm+'-'+('0'+last).slice(-2),
-    label:sdYear+' 年 '+Number(sdMonth)+' 月',short:'整月'};
-  var dd=('0'+sdDay).slice(-2);
-  return {from:sdYear+'-'+mm+'-'+dd,to:sdYear+'-'+mm+'-'+dd,label:sdYear+'-'+mm+'-'+dd,short:dd+' 日'};
-}
+function sdRange(){if(!sdMonth)return {from:sdYear+'-01-01',to:sdYear+'-12-31',label:sdYear+' 年',short:'全年'};var mm=('0'+sdMonth).slice(-2),last=sdDaysIn(sdYear,sdMonth);if(!sdDay)return {from:sdYear+'-'+mm+'-01',to:sdYear+'-'+mm+'-'+('0'+last).slice(-2),label:sdYear+' 年 '+Number(sdMonth)+' 月',short:'整月'};var dd=('0'+sdDay).slice(-2);return {from:sdYear+'-'+mm+'-'+dd,to:sdYear+'-'+mm+'-'+dd,label:sdYear+'-'+mm+'-'+dd,short:dd+' 日'};}
 function sdSecBetween(id,from,to){
   var n=0;S.sessions.forEach(function(x){
     if(x.subjectId===id&&x.date&&String(x.date)>=from&&String(x.date)<=to)n+=(x.seconds||0);});
@@ -5229,15 +5118,7 @@ function weekData(offset){
 var weekOffset=0;
 function setWeekOffset(n){weekOffset=n;render();}
 /* 主数字：小时/分钟拆成小号单位，避免「0 秒」把主数值拉长 */
-function weekHM(sec){
-  sec=Math.max(0,Math.floor(Number(sec)||0));
-  var h=Math.floor(sec/3600),m=Math.round((sec%3600)/60);
-  if(m===60){h++;m=0;}
-  var out='';
-  if(h)out+=h+'<em>小时</em>';
-  if(m||!h)out+=m+'<em>分</em>';
-  return out;
-}
+function weekHM(sec){sec=Math.max(0,Math.floor(Number(sec)||0));var h=Math.floor(sec/3600),m=Math.round((sec%3600)/60),out='';if(m===60){h++;m=0;}if(h)out+=h+'<em>小时</em>';if(m||!h)out+=m+'<em>分</em>';return out;}
 /* 一句话小结：只讲统计结论，不做「周报点评」的腔调 */
 function weekInsight(w){
   if(!w.totalSec)return '';
@@ -5432,18 +5313,8 @@ function statSubjectPicker(){
   makePicker('statSubjPick',opts,null,null);
 }
 /* 统计页题型选项：从当前选中科目（或全部）的真实错题 + 科目题型配置中提取 */
-function statTypes(){
-  var set={},out=[];
-  if(statSubject){
-    var sb=subjById(statSubject);
-    if(sb&&sb.types)sb.types.forEach(function(t){if(t)set[t]=1;});
-  }
-  S.mistakes.forEach(function(m){
-    if(statSubject&&m.subjectId!==statSubject)return;
-    if(m.type)set[m.type]=1;});
-  Object.keys(set).forEach(function(t){out.push(t);});
-  return out.sort();
-}
+function typesOf(sel){var set={},sb=sel?subjById(sel):null;if(sb&&sb.types)sb.types.forEach(function(t){if(t)set[t]=1;});S.mistakes.forEach(function(m){if(sel&&m.subjectId!==sel)return;if(m.type)set[m.type]=1;});return Object.keys(set).sort();}
+function statTypes(){return typesOf(statSubject);}
 function statTypePicker(){
   var opts=[{label:'全部题型',sel:!statType,onclick:"pickStatType('')"}];
   statTypes().forEach(function(t){opts.push({label:esc(t),sel:t===statType,
@@ -5570,18 +5441,7 @@ function mistSubjectPicker(){
   makePicker('mistSubjPick',opts,null,null);
 }
 /* 题型随科目联动：只取当前科目配置的题型 + 该科目错题里出现过的题型 */
-function mistTypes(){
-  var set={},out=[];
-  if(mistSubject){
-    var sb=subjById(mistSubject);
-    if(sb&&sb.types)sb.types.forEach(function(t){if(t)set[t]=1;});
-  }
-  S.mistakes.forEach(function(m){
-    if(mistSubject&&m.subjectId!==mistSubject)return;
-    if(m.type)set[m.type]=1;});
-  Object.keys(set).forEach(function(t){out.push(t);});
-  return out.sort();
-}
+function mistTypes(){return typesOf(mistSubject);}
 function mistTypePicker(){
   var types=mistTypes();
   var opts=[{label:'全部题型',sel:!mistType,onclick:"setMistType('')"}];
@@ -5595,11 +5455,7 @@ function mistTypePicker(){
 }
 /* 当前筛选结果：页面、全选、导出三处共用，保证「全选」只作用于可见的错题。
    mistType==='__none__' 表示只看没填题型的错题 */
-function mistFiltered(){
-  return S.mistakes.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');})
-    .filter(function(m){return (!mistSubject||m.subjectId===mistSubject)&&
-      (!mistType||(mistType==='__none__'?!m.type:m.type===mistType));});
-}
+function mistFiltered(){return S.mistakes.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');}).filter(function(m){return (!mistSubject||m.subjectId===mistSubject)&&(!mistType||(mistType==='__none__'?!m.type:m.type===mistType));});}
 function pageMistakes(){
   var due=dueMistakes();
   var list=mistFiltered();
@@ -5904,7 +5760,7 @@ function reviewSummary(date,type){
     wrong+=S.mistakes.filter(function(x){return x.date===d;}).reduce(function(a,x){return a+(x.wrong||0);},0);
     sessionsOn(d).forEach(function(s){bySub[s.subjectId]=(bySub[s.subjectId]||0)+(s.seconds||0);});
   });
-  var parts=Object.keys(bySub).map(function(id){var sb=subjById(id);return (sb?sb.name:'未分类')+' '+fmtDur(bySub[id]);});
+  var parts=Object.keys(bySub).map(function(id){var sb=subjById(id);return esc(sb?sb.name:'未分类')+' '+fmtDur(bySub[id]);});
   var scope=type==='weekly'?'近 7 天（'+days[0]+' 至 '+days[days.length-1]+'）':'当天 '+date;
   return '<span class="srg">复盘范围：'+esc(scope)+'</span>'+
     '专注 <b>'+fmtDur(sec)+'</b> · <b>'+p+' 个番茄</b> · 错题 <b>'+wrong+' 道</b>'+
@@ -5996,15 +5852,7 @@ function parseReviewDraft(text){
   return out;
 }
 /* 未配置接口或调用失败时的本地模板兜底 */
-function aiReviewMock(f){
-  var sec=0,p=0;
-  reviewDays(f).forEach(function(d){sec+=secondsOn(d);p+=pomodorosOn(d);});
-  var label=f.type==='weekly'?'近 7 天':'当天';
-  return {done:f.done||(label+'专注 '+fmtDur(sec)+'，完成 '+p+' 个番茄'),
-    hard:f.hard||'专注时段被打断较多，后半程效率下降',
-    improve:f.improve||'把最难的任务放在精力最好的时段，番茄之间彻底休息 5 分钟',
-    tomorrow:f.tomorrow||'优先完成 2 项高价值计划，晚间复盘错题'};
-}
+function aiReviewMock(f){var sec=0,p=0;reviewDays(f).forEach(function(d){sec+=secondsOn(d);p+=pomodorosOn(d);});var label=f.type==='weekly'?'近 7 天':'当天';return {done:f.done||(label+'专注 '+fmtDur(sec)+'，完成 '+p+' 个番茄'),hard:f.hard||'专注时段被打断较多，后半程效率下降',improve:f.improve||'把最难的任务放在精力最好的时段，番茄之间彻底休息 5 分钟',tomorrow:f.tomorrow||'优先完成 2 项高价值计划，晚间复盘错题'};}
 function fillReviewDraft(d){
   var ids={done:'rvDone',hard:'rvHard',improve:'rvImprove',tomorrow:'rvTomorrow'};
   Object.keys(ids).forEach(function(k){var el=document.getElementById(ids[k]);if(el&&d[k])el.value=d[k];});
