@@ -10,7 +10,7 @@
 | 目标形态 | 单文件 Web 应用 + Capacitor Android APK，本机存储、可直接覆盖安装 |
 | 配套文档 | `README.md`、`功能设计清单.md`、`界面与交互设计规格.md`、`打包APK操作手册.md` |
 
-> 本 PRD 说明产品为什么做、做什么、按什么规则算、如何验收。实现事实以 `www/index.html` 为准；早期原型与设计稿已移出仓库，不再作为依据。
+> 本 PRD 说明产品为什么做、做什么、按什么规则算、如何验收。实现事实以 `index.html` 为准；早期原型与设计稿已移出仓库，不再作为依据。
 
 ---
 
@@ -183,11 +183,11 @@
 
 | 能力 | 实现 |
 |---|---|
-| 运行时 | Capacitor 6 + Android WebView；`appId=com.studywr.pomodoro`，`appName=StudySpace`，`webDir=dist`（构建时由 `www/index.html` staging） |
+| 运行时 | Capacitor 6 + Android WebView；`appId=com.studywr.pomodoro`，`appName=StudySpace`，`webDir=dist`（构建时由 `index.html` staging） |
 | 插件 | App（返回键 / 版本）、LocalNotifications、Filesystem、Share、CapacitorHttp（配置启用）、KeepAwake 5.0.1（peer 兼容 Capacitor 6） |
 | 通知 | Android 渠道 `studyspace`；开始常驻 `ongoing`，到点独立完成通知 `allowWhileIdle`；设置内提供通知诊断 |
 | 文件 | 写入 Documents 后用系统分享面板选择保存位置；浏览器降级为下载 + 打印 |
-| 打包 | GitHub Actions（在 `www/` 内执行）：Node 22 + Java 17 → staging `dist/index.html` → 注入 App 版本 → `cap add android` → 图标生成 → 注入 `versionName` → `cap sync` → 固定签名 → `assembleDebug` → 上传 `StudySpace-APK` |
+| 打包 | GitHub Actions（在仓库根目录执行）：Node 22 + Java 17 → staging `dist/index.html` → 注入 App 版本 → `cap add android` → 图标生成 → 注入 `versionName` → `cap sync` → 固定签名 → `assembleDebug` → 上传 `StudySpace-APK` |
 | 版本 | `package.json` 的 `version` 是唯一来源；构建时写 `APP_VERSION` 与 Android `versionName`，失败即中断构建 |
 | 覆盖安装 | 固定 `android.keystore.b64`，`versionCode = GITHUB_RUN_NUMBER` 单调递增；签名与包名不变，覆盖安装保留数据 |
 

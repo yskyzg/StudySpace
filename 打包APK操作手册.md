@@ -42,27 +42,27 @@
 
 ### 第 3 步：把项目传上去
 
-仓库里**唯一的项目目录是 `www/`**。把 `www` 文件夹**整个**上传到刚建的仓库（保留文件夹本身）：
+项目所有文件都直接放在仓库根目录，没有 `www/` 子目录。把文件传到刚建的仓库根目录：
 
 必须上传的（`assets` 和隐藏文件若拖不进去，用下面的「新建文件」办法）：
 
-- `www/index.html` ← 最重要，这就是你的 App 内容
-- `www/package.json`
-- `www/capacitor.config.json`
-- `www/assets` 文件夹（里面只有 `logo.svg`，桌面图标和启动图靠它生成）
-- `www/android.keystore.b64` ← **固定签名密钥，千万别删**（保证新 APK 能覆盖安装、不丢数据）
-- `www/.gitignore`
-- 仓库根目录的 `.github` 文件夹（自动打包的"说明书"）← GitHub 平台强制要求它在最外层
+- `index.html` ← 最重要，这就是你的 App 内容
+- `package.json`
+- `capacitor.config.json`
+- `assets` 文件夹（里面只有 `logo.svg`，桌面图标和启动图靠它生成）
+- `android.keystore.b64` ← **固定签名密钥，千万别删**（保证新 APK 能覆盖安装、不丢数据）
+- `.gitignore`
+- `.github` 文件夹（自动打包的"说明书"）← GitHub 平台强制要求它在最外层
 
-> ⚠️ **每次改完功能重新上传时，`www/index.html`、`www/package.json`、`www/capacitor.config.json` 三个都要覆盖。**  
-> `www/capacitor.config.json` 决定 App 名字（StudySpace）与 webDir，`www/package.json` 决定打包时装哪些插件。只传 `index.html` 会出现「名字还是旧的」「导出/分享、通知、返回键不生效」这类问题。  
-> `www/assets/logo.svg` 决定桌面图标和启动图。网页上不能直接传文件夹，就用「Create new file」新建一个叫 `www/assets/logo.svg` 的文件，把内容复制进去。  
-> `www/android.keystore.b64` 是一段文本，用「Create new file」新建同名文件、把内容粘进去即可。删了它，新 APK 签名就会变、只能卸载重装（数据丢失）。
+> ⚠️ **每次改完功能重新上传时，`index.html`、`package.json`、`capacitor.config.json` 三个都要覆盖。**  
+> `capacitor.config.json` 决定 App 名字（StudySpace）与 webDir，`package.json` 决定打包时装哪些插件。只传 `index.html` 会出现「名字还是旧的」「导出/分享、通知、返回键不生效」这类问题。  
+> `assets/logo.svg` 决定桌面图标和启动图。网页上不能直接传文件夹，就用「Create new file」新建一个叫 `assets/logo.svg` 的文件，把内容复制进去。  
+> `android.keystore.b64` 是一段文本，用「Create new file」新建同名文件、把内容粘进去即可。删了它，新 APK 签名就会变、只能卸载重装（数据丢失）。
 
 建议一起上传的：
 
-- `www/PRD_番茄学习助手_APK重构.md`（产品文档）
-- `www/打包APK操作手册.md`（本手册）
+- `PRD_番茄学习助手_APK重构.md`（产品文档）
+- `打包APK操作手册.md`（本手册）
 
 > ⚠️ **找不到 `.github` 和 `.gitignore`？** 它们以点开头，是隐藏文件。  
 > Windows 文件管理器：点顶部「查看」→ 勾选「隐藏的项目」就能看到。  
@@ -71,7 +71,7 @@
 > 🆘 **`.github` 文件夹拖不进去 / 传不了？** 这是 GitHub 网页版的限制（选不了文件夹）。  
 > 别用上传，改用**新建文件**的方式，方法见下面「第 3 步的备用方案」。
 
-> 💡 传到仓库后，仓库**第一层**应该看到 `www` 文件夹和 `.github` 文件夹——`index.html`、`package.json` 这些文件都在 `www` 里面，不要把它们散到根目录。
+> 💡 传到仓库后，仓库**第一层**应该直接看到 `index.html`、`package.json`、`assets`、`.github` 这些文件和文件夹，不要再套一层 `www` 文件夹。
 
 拖进去后，页面底部会出现 **「Commit changes」**（提交更改）按钮，随便写一句说明（比如 `initial`），点它。
 
@@ -90,8 +90,8 @@ GitHub 网页版选不了文件夹，所以 `.github` 文件夹经常拖不上�
 
 这样 `.github/workflows/build-apk.yml` 就建好了，效果和上传文件夹完全一样。
 
-> 同理，`.gitignore` 如果也传不了，就用「Create new file」，文件名填 `.gitignore`（根目录）和 `www/.gitignore`（www 内），内容从本地对应文件复制进去。  
-> 其他文件（`www/index.html`、`www/package.json`、`www/capacitor.config.json`）是普通文件，正常拖拽上传即可。
+> 同理，`.gitignore` 如果也传不了，就用「Create new file」，文件名填 `.gitignore`，内容从本地对应文件复制进去。  
+> 其他文件（`index.html`、`package.json`、`capacitor.config.json`）是普通文件，正常拖拽上传即可。
 
 ### 第 4 步：等它自动打包
 
@@ -127,7 +127,7 @@ GitHub 网页版选不了文件夹，所以 `.github` 文件夹经常拖不上�
 
 ### 情况 A：你自己改了文件（比如改个颜色、改段文字）
 
-1. 在 `www` 文件夹里改好 `index.html`（App 本体就在这里）
+1. 在仓库根目录改好 `index.html`（App 本体就在这里）
 2. 打开 GitHub 仓库，点「上传」→ 把改好的文件传上去覆盖旧的
 3. 提交（Commit changes）
 4. **它会自动开始打包**——不用再手动点 Run workflow（已配置 push 自动触发）
@@ -280,30 +280,28 @@ A：它和「我的 → 系统 → 归档」重复了。归档是一个内容页
 
 ```text
 ./
-├── .gitignore                    忽略本地工具目录
+├── .gitignore                    忽略构建产物、本地工具目录与效果图
 ├── .github/workflows/
 │   └── build-apk.yml             自动打包配置（平台要求必须在根目录）
-└── www/                          唯一项目源
-    ├── index.html                App 本体（单文件，含全部页面和功能）
-    ├── package.json              打包工具清单与版本源
-    ├── capacitor.config.json     App 名字、appId、webDir 与插件配置
-    ├── assets/logo.svg           应用图标与启动图源图（文本，可网页上传）
-    ├── android.keystore.b64      固定签名密钥
-    ├── .gitignore                忽略 node_modules / android / dist / 效果图
-    ├── README.md                 使用与构建说明
-    ├── 功能设计清单.md
-    ├── PRD_番茄学习助手_APK重构.md
-    ├── 界面与交互设计规格.md
-    └── 打包APK操作手册.md        本手册
+├── index.html                    App 本体（单文件，含全部页面和功能）
+├── package.json                  打包工具清单与版本源
+├── capacitor.config.json         App 名字、appId、webDir 与插件配置
+├── assets/logo.svg               应用图标与启动图源图（文本，可网页上传）
+├── android.keystore.b64          固定签名密钥
+├── README.md                     使用与构建说明
+├── 功能设计清单.md
+├── PRD_番茄学习助手_APK重构.md
+├── 界面与交互设计规格.md
+└── 打包APK操作手册.md            本手册
 ```
 
 **要点**：
 
-- `www/` 是唯一项目源，`index.html` 是应用本体，单文件实现全部页面和功能。
-- 自动打包配置放在仓库根目录（GitHub 平台强制），所有打包命令都在 `www/` 内执行；Version 由 `www/package.json` 单一来源驱动。
-- 构建时先把 `www/index.html` staging 到 `www/dist/index.html`，`capacitor.config.json` 的 `webDir` 指向 `dist`，只把单文件应用交给 Capacitor，不把文档、node_modules、效果图打进 APK。
-- 导出/分享由 `@capacitor/filesystem`、`@capacitor/share` 提供，硬件返回键由 `@capacitor/app` 提供，专注结束提醒由 `@capacitor/local-notifications` 提供；这些都在 `www/package.json` 里，`cap sync` 时自动装进安卓工程，不用手动改安卓代码。
-- 桌面图标和启动图不放在安卓工程里，而是由 `www/assets/logo.svg` 在 GitHub Actions 构建时用 `@capacitor/assets` 自动生成，所以换图标只改这一个 SVG 即可。
+- 所有项目文件都在仓库根目录，`index.html` 是应用本体，单文件实现全部页面和功能。
+- 自动打包配置放在 `.github/workflows/`（GitHub 平台强制），所有打包命令都在仓库根目录执行；Version 由 `package.json` 单一来源驱动。
+- 构建时先把 `index.html` staging 到 `dist/index.html`，`capacitor.config.json` 的 `webDir` 指向 `dist`，只把单文件应用交给 Capacitor，不把文档、node_modules、效果图打进 APK。
+- 导出/分享由 `@capacitor/filesystem`、`@capacitor/share` 提供，硬件返回键由 `@capacitor/app` 提供，专注结束提醒由 `@capacitor/local-notifications` 提供；这些都在 `package.json` 里，`cap sync` 时自动装进安卓工程，不用手动改安卓代码。
+- 桌面图标和启动图不放在安卓工程里，而是由 `assets/logo.svg` 在 GitHub Actions 构建时用 `@capacitor/assets` 自动生成，所以换图标只改这一个 SVG 即可。
 
 ---
 
@@ -318,16 +316,12 @@ name: 构建安卓 APK
 # 1) 每次把代码推送到 main / master 分支时自动构建
 # 2) 也可以在 GitHub 网页 Actions 页面手动点击 "Run workflow"
 #
-# 说明：项目唯一源码目录是 www/，本文件是 GitHub 平台唯一要求放在仓库根目录的文件。
-# 所有 run 步骤的工作目录都是 www/（见下方 defaults）。
+# 说明：项目源码位于仓库根目录，本文件是 GitHub 平台唯一要求放在仓库根目录的文件。
+# 所有 run 步骤的工作目录都是仓库根目录。
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
-
-defaults:
-  run:
-    working-directory: www
 
 jobs:
   build:
@@ -356,16 +350,16 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: 安装依赖（在 www 目录）
+      - name: 安装依赖
         run: npm install
 
-      # www/index.html 是唯一源码；capacitor.config.json 的 webDir 指向 www/dist。
+      # index.html 是唯一源码；capacitor.config.json 的 webDir 指向 dist。
       # 这里把单文件应用 staging 到 dist/，只把 index.html 交给 Capacitor，
       # 不会把 node_modules、文档、效果图一起打进 APK。
-      - name: 准备网页资源（www/dist/index.html）
+      - name: 准备网页资源（dist/index.html）
         run: mkdir -p dist && cp index.html dist/index.html
 
-      # 版本号只有一个来源：www/package.json 的 version。
+      # 版本号只有一个来源：package.json 的 version。
       # 写进待打包的 dist/index.html（App 关于页显示的版本），
       # 后面再写 Android 的 versionName；任何一边没写进去就让构建失败。
       # 必须在 npx cap sync 之前，否则 android 资源里还是旧版本号。
@@ -376,10 +370,10 @@ jobs:
           sed -i -E "s/var APP_VERSION='[^']*';/var APP_VERSION='$APP_VER';/" dist/index.html index.html
           grep -q "var APP_VERSION='$APP_VER';" dist/index.html || { echo "::error::dist/index.html 的 APP_VERSION 未写入 $APP_VER"; exit 1; }
 
-      - name: 重新生成 Android 工程（在 www 目录）
+      - name: 重新生成 Android 工程
         run: rm -rf android && npx cap add android
 
-      # 用 www/assets/logo.svg 生成各密度桌面图标与启动图，
+      # 用 assets/logo.svg 生成各密度桌面图标与启动图，
       # 覆盖 cap add android 自带的 Capacitor 默认机器人图标。
       - name: 生成 StudySpace 图标与启动图
         run: |
@@ -407,7 +401,7 @@ jobs:
         run: chmod +x android/gradlew
 
       # 固定调试签名：不依赖 runner 的 ~/.android/debug.keystore，
-      # 直接把 www/android.keystore.b64 放进生成的 Android 工程并显式指定。
+      # 直接把 android.keystore.b64 放进生成的 Android 工程并显式指定。
       - name: 固定调试签名（保证覆盖安装保留数据）
         run: |
           base64 -d android.keystore.b64 > android/app/studyspace.p12
@@ -454,7 +448,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: StudySpace-APK
-          path: www/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 90
 ```
 

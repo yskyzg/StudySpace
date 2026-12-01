@@ -4,16 +4,12 @@ name: 构建安卓 APK
 # 1) 每次把代码推送到 main / master 分支时自动构建
 # 2) 也可以在 GitHub 网页 Actions 页面手动点击 "Run workflow"
 #
-# 说明：项目唯一源码目录是 www/，本文件是 GitHub 平台唯一要求放在仓库根目录的文件。
-# 所有 run 步骤的工作目录都是 www/（见下方 defaults）。
+# 说明：项目源码位于仓库根目录，本文件是 GitHub 平台唯一要求放在仓库根目录的文件。
+# 所有 run 步骤的工作目录都是仓库根目录。
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
-
-defaults:
-  run:
-    working-directory: www
 
 jobs:
   build:
@@ -42,16 +38,16 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: 安装依赖（在 www 目录）
+      - name: 安装依赖
         run: npm install
 
-      # www/index.html 是唯一源码；capacitor.config.json 的 webDir 指向 www/dist。
+      # index.html 是唯一源码；capacitor.config.json 的 webDir 指向 dist。
       # 这里把单文件应用 staging 到 dist/，只把 index.html 交给 Capacitor，
       # 不会把 node_modules、文档、效果图一起打进 APK。
-      - name: 准备网页资源（www/dist/index.html）
+      - name: 准备网页资源（dist/index.html）
         run: mkdir -p dist && cp index.html dist/index.html
 
-      # 版本号只有一个来源：www/package.json 的 version。
+      # 版本号只有一个来源：package.json 的 version。
       # 写进待打包的 dist/index.html（App 关于页显示的版本），
       # 后面再写 Android 的 versionName；任何一边没写进去就让构建失败。
       # 必须在 npx cap sync 之前，否则 android 资源里还是旧版本号。
@@ -62,10 +58,10 @@ jobs:
           sed -i -E "s/var APP_VERSION='[^']*';/var APP_VERSION='$APP_VER';/" dist/index.html index.html
           grep -q "var APP_VERSION='$APP_VER';" dist/index.html || { echo "::error::dist/index.html 的 APP_VERSION 未写入 $APP_VER"; exit 1; }
 
-      - name: 重新生成 Android 工程（在 www 目录）
+      - name: 重新生成 Android 工程
         run: rm -rf android && npx cap add android
 
-      # 用 www/assets/logo.svg 生成各密度桌面图标与启动图，
+      # 用 assets/logo.svg 生成各密度桌面图标与启动图，
       # 覆盖 cap add android 自带的 Capacitor 默认机器人图标。
       - name: 生成 StudySpace 图标与启动图
         run: |
@@ -93,7 +89,7 @@ jobs:
         run: chmod +x android/gradlew
 
       # 固定调试签名：不依赖 runner 的 ~/.android/debug.keystore，
-      # 直接把 www/android.keystore.b64 放进生成的 Android 工程并显式指定。
+      # 直接把 android.keystore.b64 放进生成的 Android 工程并显式指定。
       - name: 固定调试签名（保证覆盖安装保留数据）
         run: |
           base64 -d android.keystore.b64 > android/app/studyspace.p12
@@ -140,5 +136,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: StudySpace-APK
-          path: www/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 90

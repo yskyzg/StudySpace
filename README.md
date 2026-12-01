@@ -80,7 +80,7 @@ StudySpace 由单文件番茄学习站 Study-WR 重构而来，目标是做成�
 
 ## 浏览器预览
 
-直接用浏览器打开 `www/index.html` 即可，无需安装依赖。也可起一个静态服务：
+直接用浏览器打开 `index.html` 即可，无需安装依赖。也可起一个静态服务：
 
 ```bash
 python -m http.server 8080
@@ -124,14 +124,13 @@ python -m http.server 8080
 2. 在该次运行页底部 `Artifacts` 下载 **`StudySpace-APK`**；
 3. 解压安装 `app-debug.apk`。
 
-流程内部会在 `www/` 目录准备 `dist/`、安装依赖、生成图标、写入版本、重新生成 Android 工程、配置固定签名并输出 APK 签名指纹供核对。
+流程内部会在仓库根目录准备 `dist/`、安装依赖、生成图标、写入版本、重新生成 Android 工程、配置固定签名并输出 APK 签名指纹供核对。
 
-**改版本号只改一处**：`www/package.json` 的 `version`。构建时会同时写入 App 内 `APP_VERSION` 与 Android `versionName`，任何一边没写进去都会让构建失败，避免发出版本对不上的包。App 内关于页还会向原生回读真实版本与 Build 号。
+**改版本号只改一处**：`package.json` 的 `version`。构建时会同时写入 App 内 `APP_VERSION` 与 Android `versionName`，任何一边没写进去都会让构建失败，避免发出版本对不上的包。App 内关于页还会向原生回读真实版本与 Build 号。
 
-如需本机打包，先安装 Android SDK，再在 `www/` 目录执行：
+如需本机打包，先安装 Android SDK，再在仓库根目录执行：
 
 ```bash
-cd www
 npm install
 npm run build:apk
 ```
@@ -140,33 +139,31 @@ npm run build:apk
 
 ## 项目结构
 
-项目源码统一放在 `www/` 目录；仓库根目录只保留 GitHub 平台强制要求的 `.github/workflows/` 和 `.gitignore`：
+项目源码统一放在仓库根目录，没有 `www/` 子目录：
 
 ```text
 ./
-├── .gitignore                    忽略本地工具目录
+├── .gitignore                    忽略构建产物、本地工具目录与效果图
 ├── .github/workflows/build-apk.yml  自动打包（平台要求必须在根目录）
-└── www/                          唯一项目源
-    ├── index.html                应用全部代码（单文件 HTML/CSS/JS）
-    ├── package.json              Capacitor 依赖、脚本、版本单一来源
-    ├── capacitor.config.json     appId / appName / webDir / 插件配置
-    ├── android.keystore.b64      固定签名密钥（勿删）
-    ├── assets/logo.svg           图标与启动图源图
-    ├── .gitignore                忽略 node_modules / android / dist / 效果图
-    ├── README.md                 本文件
-    ├── 功能设计清单.md
-    ├── PRD_番茄学习助手_APK重构.md
-    ├── 界面与交互设计规格.md
-    └── 打包APK操作手册.md
+├── index.html                    应用全部代码（单文件 HTML/CSS/JS）
+├── package.json                  Capacitor 依赖、脚本、版本单一来源
+├── capacitor.config.json         appId / appName / webDir / 插件配置
+├── android.keystore.b64          固定签名密钥（勿删）
+├── assets/logo.svg               图标与启动图源图
+├── README.md                     本文件
+├── 功能设计清单.md
+├── PRD_番茄学习助手_APK重构.md
+├── 界面与交互设计规格.md
+└── 打包APK操作手册.md
 ```
 
-构建时 workflow 在 `www/` 目录执行 `mkdir -p dist && cp index.html dist/index.html`，把单文件应用 staging 到 `dist/`，`capacitor.config.json` 的 `webDir` 指向 `dist`，再交给 Capacitor 生成 Android 工程。
+构建时 workflow 在仓库根目录执行 `mkdir -p dist && cp index.html dist/index.html`，把单文件应用 staging 到 `dist/`，`capacitor.config.json` 的 `webDir` 指向 `dist`，再交给 Capacitor 生成 Android 工程。
 
 ---
 
 ## 开发约定
 
-- 改动只涉及 `www/` 内的应用源码与项目文档；根目录仅保留平台必需的 workflow 与忽略规则。
+- 改动只涉及仓库根目录的应用源码与项目文档。
 - 保持单文件零依赖：不引入框架、构建工具、CDN 外链或远程字体。
 - 不新增深色模式；不恢复演示数据；不恢复 AI 外链工具。
 - 小步精准修改，只动与需求直接相关的代码与文档。
