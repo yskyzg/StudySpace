@@ -245,6 +245,9 @@ div.bar{height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow
 .picker-pop .pi:active{background:var(--dai3)}
 .picker-pop .pi.sel{background:var(--dai3);color:var(--dai);font-weight:600}
 .picker-pop .pi.new{color:var(--dai);font-weight:600;border-top:1px solid var(--line)}
+/* 下拉里的辅助说明：弱化为小字，限宽折行，别把整个浮层撑长 */
+.picker-pop .pi.pick-note{min-height:0;padding:8px 14px;font-size:11px;line-height:1.55;
+  color:var(--ink2);white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 .picker-pop .pi .ck{margin-left:auto;flex:none}
 /* 紧凑下拉（seg / 工具栏内），按钮沿用 .s 外观，浮层复用 .picker-pop */
 .seg .picker-anchor{width:auto;flex:1;min-width:0}
@@ -3397,7 +3400,7 @@ function makePicker(anchorId,opts,onPick,newCb){
   raisePickerAncestors(el);
   var pop=document.createElement('div');pop.className='picker-pop';pop.id='pickerPop';
   var html=opts.map(function(o){
-    if(o.html)return '<div class="pi'+(o.sel?' sel':'')+'" onclick="'+o.onclick+'">'+o.html+'</div>';
+    if(o.html)return '<div class="pi'+(o.sel?' sel':'')+(o.cls?' '+o.cls:'')+'" onclick="'+o.onclick+'">'+o.html+'</div>';
     return '<div class="pi'+(o.sel?' sel':'')+'" onclick="'+o.onclick+'">'+
       (o.color?'<span class="dot" style="background:'+o.color+'"></span>':'')+
       '<span>'+o.label+'</span>'+(o.sel?'<span class="ck">✓</span>':'')+'</div>';
@@ -5561,7 +5564,7 @@ function mistTypePicker(){
   /* 记错题时题型是选填，没填的归到「未分类」，也要能筛出来 */
   opts.push({label:'未分类',sel:mistType==='__none__',onclick:"setMistType('__none__')"});
   if(!types.length)opts.push({html:'<span class="muted">这个科目还没有设置题型，可在「科目管理」里添加</span>',
-    onclick:'closePicker()',sel:false});
+    cls:'pick-note',onclick:'closePicker()',sel:false});
   makePicker('mistTypePick',opts,null,null);
 }
 /* 当前筛选结果：页面、全选、导出三处共用，保证「全选」只作用于可见的错题。
