@@ -2048,6 +2048,7 @@ function weekCn(ds){return ['周日','周一','周二','周三','周四','周五
 function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function safeImg(s){return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(s||'')?s:'';}
+function baseUrlError(u){var s=String(u||'').trim().replace(/\/+$/,'');if(!s)return '请先填写 Base URL';var m=/^https?:\/\/([^\/?#\s]+)(\/[^\s]*)?$/i.exec(s);if(!m)return 'Base URL 只支持 http(s) 地址';var h=m[1].toLowerCase();if(h.indexOf('@')>=0)return 'Base URL 不能包含账号密码';var b=h.replace(/:\d+$/,'');if(b==='localhost'||b==='127.0.0.1'||b==='[::1]')return '';if(/^https:/i.test(s)&&!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|0\.|\[)/.test(b))return '';return '为保护 API Key，只允许 HTTPS 公网地址或本机 localhost / 127.0.0.1';}
 function minutes(sec){return Math.round(sec/60);}
 /* 时长显示：精确到秒，保留原始秒数（不再四舍五入丢秒） */
 function fmtDur(sec){sec=Math.max(0,Math.floor(Number(sec)||0));var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return h?h+' 小时 '+m+' 分 '+s+' 秒':(m?m+' 分 '+s+' 秒':s+' 秒');}
@@ -2153,18 +2154,13 @@ function load(){
   }catch(e){}
   return d;
 }
-function save(){
-  var json;try{json=JSON.stringify(S);}catch(e){return;}
-  try{localStorage.setItem(KEY,json);}catch(e){}
-  try{localStorage.setItem(KEY_BAK,json);}catch(e){}
-  try{localStorage.setItem(KEY_META,JSON.stringify({t:Date.now()}));}catch(e){}
-}
-/* 关闭/切后台前再刷一次盘，确保最后一次操作不丢 */
-function flushSave(){if(typeof S!=='undefined')save();}
+/* 保存节流：所有改动只打脏标记，500ms 内合并成一次落盘；切后台/关闭立即兜底 */
+var _dirty=false,_saveTask=0;
+function save(){_dirty=true;if(!_saveTask)_saveTask=setTimeout(flushSave,500);}
+function flushSave(){_saveTask=0;if(!_dirty||typeof S==='undefined')return;var json;try{json=JSON.stringify(S);}catch(e){return;}_dirty=false;try{localStorage.setItem(KEY,json);}catch(e){}try{localStorage.setItem(KEY_BAK,json);}catch(e){}try{localStorage.setItem(KEY_META,JSON.stringify({t:Date.now()}));}catch(e){}}
 window.addEventListener('pagehide',flushSave);
 window.addEventListener('beforeunload',flushSave);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flushSave();});
-var _saveTimer=setInterval(function(){if(typeof S!=='undefined')save();},15000);
 var S=load();
 /* 各页筛选状态 */
 var statRange=7,statSubject='',statType=''; /* 统计页：科目 + 题型联动 */
@@ -3191,7 +3187,7 @@ function exportFile(o){
   window.__lastExport=o;window.__exportUri='';
   if(!isNative()){
     var okd=browserDownload(o);
-    showExportResult({name:o.name,uri:'',native:false,downloaded:okd,title:o.title||'导出'});
+    showExportResult({name:o.name,uri:'',native:false,downloaded:okd,title:o.title||'导出',redacted:!!o.redacted});
     return;
   }
   function write(dir){
@@ -3206,10 +3202,10 @@ function exportFile(o){
       .then(function(g){return {uri:(g&&g.uri)||'',dir:res.dir};})
       .catch(function(){return res;});
   }).then(function(res){
-    showExportResult({name:o.name,uri:res.uri,dir:res.dir,native:true,title:o.title||'导出'});
+    showExportResult({name:o.name,uri:res.uri,dir:res.dir,native:true,title:o.title||'导出',redacted:!!o.redacted});
   }).catch(function(){
     browserDownload(o);   /* 极端情况兜底：至少能下载 / 复制内容 */
-    showExportResult({name:o.name,uri:'',native:false,downloaded:true,title:o.title||'导出',fallback:true});
+    showExportResult({name:o.name,uri:'',native:false,downloaded:true,title:o.title||'导出',fallback:true,redacted:!!o.redacted});
   });
 }
 function showExportResult(r){
@@ -3219,7 +3215,8 @@ function showExportResult(r){
   var body='<div class="fld"><label>文件名</label><div class="export-path">'+esc(r.name)+'</div></div>'+
     '<div class="fld"><label>保存在</label><div class="export-path">'+esc(where)+'</div></div>'+
     (r.native&&r.uri?'<div class="fld"><label>完整路径（可复制后在文件管理里查找）</label><div class="export-path">'+esc(r.uri)+'</div></div>':'')+
-    (r.fallback?'<div class="tiny" style="color:'+C.zhe+';margin-top:8px">直接写文件失败，已改为下载；若仍找不到，请点「复制文件内容」自行保存。</div>':'');
+    (r.fallback?'<div class="tiny" style="color:'+C.zhe+';margin-top:8px">直接写文件失败，已改为下载；若仍找不到，请点「复制文件内容」自行保存。</div>':'')+
+    (r.redacted?'<div class="tiny" style="color:'+C.zhe+';margin-top:8px">API Key 已脱敏，导入后需重新填写；需要连 Key 一起备份请用设置里的「导出完整备份」。</div>':'');
   var foot='<div style="display:flex;flex-wrap:wrap;gap:8px;width:100%">'+
     (r.native&&r.uri?'<button class="btn primary sm" style="flex:1 1 100%" onclick="shareExport()">选择保存位置 / 分享</button>'+
       '<button class="btn ghost sm" style="flex:1" onclick="copyExportPath()">复制路径</button>':'')+
@@ -6034,6 +6031,7 @@ function sendChat(){
 }
 /* App 内用原生 HTTP 绕过 WebView 跨域，浏览器里退回 fetch */
 function httpGetJson(url,headers){
+  var bad=baseUrlError(url);if(bad)return Promise.reject(new Error(bad));
   if(isNative()){
     return capCall('CapacitorHttp','request',{url:url,method:'GET',headers:headers||{}})
       .then(function(r){
@@ -6045,6 +6043,7 @@ function httpGetJson(url,headers){
 }
 /* 真实接口：OpenAI 兼容 /chat/completions；App 走原生 HTTP 绕过 WebView 跨域，浏览器用 fetch */
 function callAIText(msgs,cfg){
+  var bad=baseUrlError(cfg&&cfg.baseUrl);if(bad)return Promise.reject(new Error(bad));
   var url=String(cfg.baseUrl).replace(/\/+$/,'')+'/chat/completions';
   var headers={'Content-Type':'application/json','Authorization':'Bearer '+cfg.apiKey};
   var body={model:cfg.model,messages:msgs,temperature:0.7};
@@ -6161,7 +6160,8 @@ function pageSettings(){
       '<div class="menu-item" onclick="openAICfg()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg><span>'+((cfg.apiKey&&cfg.baseUrl&&cfg.model)?'已配置 · '+(cfg.provider||'')+(cfg.model?' · '+cfg.model:''):'未配置（当前用模拟回应）')+'</span><span class="arw">›</span></div>'+
       '<div class="menu-item" onclick="openAIPrompts()"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16M4 12h10M4 19h7"/><path d="M18 15l2 2-2 2"/></svg><span>提示词预设（'+aiPrompts().length+' 条）</span><span class="arw">›</span></div></div>'+
     '<div class="card"><div class="sec-title"><span>数据'+noteIcon('导出后会显示文件位置，可选择保存位置、复制路径或复制文件内容，全程留在 App 内。')+'</span></div>'+
-      '<div class="menu-item" onclick="exportDataJSON()"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg><span>导出备份（JSON）</span><span class="arw">›</span></div>'+
+      '<div class="menu-item" onclick="exportDataJSON()"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg><span>导出备份（JSON，已脱敏）</span><span class="arw">›</span></div>'+
+      '<div class="menu-item" onclick="exportDataJSONFull()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 4-3.4 7-8 8-4.6-1-8-4-8-8V7z"/></svg><span>导出完整备份（含 API Key，谨慎分享）</span><span class="arw">›</span></div>'+
       '<div class="menu-item" onclick="document.getElementById(\'importFile\').click()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 17v3h16v-3"/></svg><span>导入恢复（JSON）</span><span class="arw">›</span></div>'+
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="importDataJSON(this)"></div>'+
     '<div class="card"><div class="sec-title">关于</div>'+
@@ -6531,7 +6531,7 @@ function onAIModelSelect(v){var e=document.getElementById('cfgModel');if(e)e.val
 function pullAIModels(btn){
   syncAICfgDraft();
   var d=window.__aiDraft;
-  if(!d.baseUrl){toast('请先填写 Base URL');return;}
+  var bad=baseUrlError(d.baseUrl);if(bad){toast(bad);return;}
   var url=d.baseUrl.replace(/\/+$/,'')+'/models';
   if(btn){btn.textContent='拉取中…';btn.disabled=true;}
   var headers={};if(d.apiKey)headers['Authorization']='Bearer '+d.apiKey;
@@ -6549,14 +6549,15 @@ function saveAICfg(){
   syncAICfgDraft();
   var d=window.__aiDraft||aiCfgBlank();
   var cfg=S.aiConfig||aiCfgBlank();
-  cfg.provider=d.provider;cfg.apiKey=d.apiKey;cfg.baseUrl=d.baseUrl;cfg.model=d.model;
+  var bad=baseUrlError(d.baseUrl);if(bad){toast(bad);return;}
+  cfg.provider=d.provider;cfg.apiKey=d.apiKey;cfg.baseUrl=d.baseUrl.replace(/\/+$/,'');cfg.model=d.model;
   S.aiConfig=cfg;
   save();closeSheet();render();toast('AI 接口已保存');
 }
-function exportDataJSON(){
-  exportFile({name:'StudySpace备份_'+today()+'.json',content:JSON.stringify(S,null,2),
-    mime:'application/json;charset=utf-8',title:'数据备份'});
-}
+function backupData(full){var d=Object.assign({},S),a=Object.assign({},S.aiConfig||{});a.apiKey=full?a.apiKey:'';a.presets=(a.presets||[]).map(function(p){return full?p:Object.assign({},p,{apiKey:''});});d.aiConfig=a;return d;}
+function exportDataJSON(){exportBackup(false);}
+function exportDataJSONFull(){confirmDo('导出完整备份？','文件会包含明文 API Key，任何拿到它的人都能使用你的额度。请仅自己保管，不要外传。',function(){exportBackup(true);});}
+function exportBackup(full){exportFile({name:'StudySpace备份_'+(full?'完整_':'')+today()+'.json',content:JSON.stringify(backupData(full),null,2),mime:'application/json;charset=utf-8',title:full?'完整备份':'数据备份',redacted:!full});}
 function importDataJSON(input){
   var f=input.files&&input.files[0];if(!f)return;
   var reader=new FileReader();
@@ -6564,7 +6565,7 @@ function importDataJSON(input){
     try{
       var data=JSON.parse(e.target.result);
       if(!data||!data.subjects){toast('文件格式不对');return;}
-      confirmDo('导入这份备份？','将用备份里的数据覆盖当前全部数据，建议先导出当前备份。',function(){
+      confirmDo('导入这份备份？','将用备份里的数据覆盖当前全部数据，建议先导出当前备份。脱敏备份不含 API Key，导入后请重新填写。',function(){
         S=migrate(data);save();render();toast('导入成功');});
     }catch(err){toast('文件格式不对');}
     input.value='';
