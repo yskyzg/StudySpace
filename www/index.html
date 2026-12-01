@@ -250,6 +250,12 @@ div.bar{height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow
 .seg .s.pk-trigger::after{content:'▾';position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--ink2)}
 .seg .picker-anchor.open .s,.seg .s.pk-trigger.open{background:var(--dai3);border-color:var(--dai);color:var(--dai);font-weight:600}
 .seg .picker-anchor.open .s::after,.seg .s.pk-trigger.open::after{color:var(--dai);transform:translateY(-50%) rotate(180deg)}
+/* 纯 CSS 兜底：靠右的筛选下拉默认右对齐。
+   个别 WebView 若未跑到 JS 贴边重算，长提示也不会顶出屏幕右侧；
+   正常路径下 makePicker 写入的 inline left/right 会覆盖这里做像素级贴边。 */
+#mistTypePick .picker-pop,#statSubjPick .picker-pop,#statTypePick .picker-pop,
+#sdMonthPick .picker-pop,#sdDayPick .picker-pop,
+.arch-filter .picker-anchor:last-child .arch-pop{left:auto;right:0}
 
 /* 目标页 */
 .rings{display:flex;gap:10px;margin-bottom:12px}
