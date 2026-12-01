@@ -1961,6 +1961,32 @@ body{font-family:"HarmonyOS Sans SC","Source Han Sans SC","PingFang SC","Microso
   .rc-ring,.ring-card svg{width:56px;height:56px}
   .stat-sum b{font-size:15px}
 }
+
+/* ---- 列表卡片统一紧凑化：只留关键信息，长文省略，图片缩为小缩略图 ---- */
+.mist-card,.review-card,.lp-card{padding:9px 11px;margin-bottom:8px}
+.mist-card .top,.review-card .rv-top{gap:6px;margin-bottom:4px}
+.mist-card .tag,.review-card .rv-kind{font-size:9.5px;padding:1px 6px}
+.mist-card .rate{font-size:10.5px}
+.mist-card .ttl{font-size:12.5px;line-height:1.35;margin-bottom:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mist-card .kv{display:flex;align-items:center;gap:6px;font-size:10.5px;line-height:1.35;min-height:16px}
+.mist-card .kv>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mist-card .due{flex:none;margin-top:0;font-size:9.5px;padding:1px 6px;white-space:nowrap}
+.mist-card .thumbs{margin-top:5px;gap:5px}
+.mist-card .thumbs img,.mist-card .thumbs .ph{width:34px;height:34px;border-radius:6px}
+.mist-card.batch{gap:8px}
+.mist-check{width:20px;height:20px;border-radius:6px;font-size:12px}
+.review-card .t{font-size:12px;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.review-card .rv-sub{font-size:10px;line-height:1.45;margin-top:3px;padding-top:3px}
+.lp-card .lp-meta{font-size:10px;margin-top:3px;line-height:1.45;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lp-card .lp-mid{margin:6px 0 5px}
+.lp-card .lp-days{font-size:22px}
+.lp-card .lp-prog b{font-size:13px}
+.lp-card .lp-bar{height:6px}
+.lp-card .lp-note{font-size:10px;margin-top:5px;line-height:1.45;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -5592,10 +5618,10 @@ function pageMistakes(){
         (m.type?'<span class="tag">'+esc(m.type)+'</span>':'')+
         '<span class="rate '+rcls+'">正确率 '+rate+'%</span></div>'+
       '<div class="ttl">'+esc(m.title||'（未填写摘要）')+'</div>'+
-      '<div class="kv">'+esc(m.date||'')+' · 做 '+m.total+' 错 '+(m.wrong||0)+'</div>'+
-      ((m.knowledge&&m.knowledge.length)?'<div style="margin-top:6px">'+m.knowledge.map(function(k){return '<span class="pill">'+esc(k)+'</span>';}).join('')+'</div>':'')+
-      (m.img?'<div class="thumbs"><img src="'+m.img+'" alt="题目"></div>':'')+
-      (isDue?'<div class="due">● 今天该复习了</div>':'');
+      /* 列表卡只保留关键信息：知识点与图片在详情页完整查看，避免卡片过高 */
+      '<div class="kv"><span>'+esc(m.date||'')+' · 做 '+m.total+' 错 '+(m.wrong||0)+'</span>'+
+      (isDue?'<span class="due">● 今天该复习了</span>':'')+'</div>'+
+      (m.img?'<div class="thumbs"><img src="'+m.img+'" alt="题目"></div>':'');
     if(mistBatch){
       var on=!!mistSel[m.id];
       return '<div class="mist-card batch'+(on?' sel':'')+'" onclick="toggleMistSel(\''+m.id+'\')">'+
