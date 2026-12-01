@@ -233,7 +233,9 @@ div.bar{height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow
 /* 浮层宽度封顶在视口内；横向位置由 fitPickerPop() 在打开时按锚点二次校正，
    避免靠右的下拉把长文案顶出屏幕。 */
 .picker-pop{position:absolute;top:calc(100% + 5px);left:0;min-width:100%;width:max-content;
-  max-width:calc(100vw - 20px);
+  /* 用固定上限而不是 100vw：大屏时 .phone 只有 480px 宽，
+     100vw 会放到几百 px，长提示单行撑宽后从锚点展开必然顶出屏幕 */
+  max-width:min(340px,calc(100vw - 28px));
   z-index:130;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-md);box-shadow:var(--sh-3);overflow:auto;max-height:280px;
   animation:popIn .14s ease-out}
@@ -294,7 +296,7 @@ div.bar{height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow
 .picker-anchor.open .arch-pick .arw{transform:rotate(180deg)}
 /* 浮层绝对定位向下展开：打开时两个选择按钮不位移，只由浮层覆盖下方内容 */
 .arch-pop{position:absolute;top:calc(100% + 5px);left:0;min-width:100%;width:max-content;
-  max-width:calc(100vw - 20px);margin-top:0;max-height:230px;overflow:auto;z-index:150}
+  max-width:min(340px,calc(100vw - 28px));margin-top:0;max-height:230px;overflow:auto;z-index:150}
 .arch-filter-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;
   font-size:10.5px;color:var(--ink2)}
 .arch-filter-foot .lk{color:var(--dai);cursor:pointer}
@@ -3346,18 +3348,25 @@ function restorePickerAncestors(){
    以及后续新增的任何同类浮层；每次打开或重绘后都会重新计算。 */
 function fitPickerPop(pop,anchor){
   if(!pop||!pop.isConnected||pop.offsetParent===null)return;
-  var vw=window.innerWidth||document.documentElement.clientWidth||375;
+  /* 关键：边界必须取 .phone 容器，不能用 window.innerWidth。
+     大屏时 .phone 被限宽到 480px 居中，浮层超出容器右缘会被裁掉，
+     拿视口宽度判断会误判为「没溢出」，正是错题题型下拉顶出屏幕的根因。 */
+  var host=pop.closest('.phone')||document.querySelector('.phone')||document.body;
+  var hr=host.getBoundingClientRect();
+  var vw=hr.width||window.innerWidth||375;
   var vh=window.innerHeight||document.documentElement.clientHeight||667;
   var pad=10,dx=0;
-  /* 先回到锚点左缘再量：避免同一个浮层反复打开时叠加旧偏移 */
+  /* 复位到锚点左缘再量：避免重复打开叠加旧偏移，也绕开 CSS 右对齐兜底 */
   pop.style.right='auto';
   pop.style.left='0px';
   pop.style.top='';
   pop.style.bottom='';
   pop.style.maxHeight='';
   var r=pop.getBoundingClientRect();
-  if(r.right>vw-pad)dx=vw-pad-r.right;
-  if(r.left+dx<pad)dx=pad-r.left;
+  /* 换算成容器内的相对坐标再夹取 */
+  var relL=r.left-hr.left,relR=r.right-hr.left;
+  if(relR>vw-pad)dx=(vw-pad)-relR;
+  if(relL+dx<pad)dx=pad-relL;
   if(dx)pop.style.left=Math.round(dx)+'px';
   /* 下方放不下时优先整块翻到锚点上方，仍放不下再压缩滚动高度 */
   r=pop.getBoundingClientRect();
