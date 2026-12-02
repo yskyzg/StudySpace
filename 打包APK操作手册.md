@@ -145,7 +145,7 @@ GitHub 网页版选不了文件夹，所以 `.github` 文件夹经常拖不上�
 
 ### 版本号怎么改（只有一个地方）
 
-版本号只写在 `package.json` 的 `version` 字段（当前 `1.2.6`）。改这一个地方，打包时会自动同步到：
+版本号只写在 `package.json` 的 `version` 字段（当前 `1.3.0`）。改这一个地方，打包时会自动同步到：
 
 - **Android 的 `versionName`**——手机「设置 → 应用 → StudySpace」里看到的版本
 - **App 内「我的 → 关于 StudySpace」**封面卡上显示的版本
