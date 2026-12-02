@@ -2193,6 +2193,7 @@ body{font-family:"HarmonyOS Sans SC","Source Han Sans SC","PingFang SC","Microso
 .nb-switch.on{background:#5C7B8A}
 .nb-switch.on i{transform:translateX(20px)}
 .nbe-edit .nb-hl{background:#F8EED4;border-radius:3px}
+.nbe-edit .nb-color{border-radius:2px}
 .nbe-ex{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .nbe-exb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;cursor:pointer;
   border-radius:var(--r-md);background:rgba(255,255,255,.8);border:1px solid var(--line);color:var(--dai-ink)}
@@ -6333,11 +6334,52 @@ var NB_ZWSP='\u200B';
 /* 输入格式状态：折叠光标点按钮只切这里，不改 DOM、不插锚点。
  * 输入时由 nbBeforeInput 按该状态手动构造格式，彻底摆脱浏览器 typING state 与光标 normalize。 */
 var nbTyping={};
-var NB_INLINE_KEYS=['b','i','u','strike','hl','code','link'];
+var NB_INLINE_KEYS=['b','i','u','strike','hl','code','link','color'];
+/* 字体颜色当前值：非空表示按该色输入；与 nbTyping.color 开关配套 */
+var NB_COLORS=[['#27221C','黑'],['#6E6455','灰'],['#BE3E2B','红'],['#C4972C','黄'],['#5E8C5B','绿'],['#33577F','蓝']];
 function nbActiveFmts(){return NB_INLINE_KEYS.filter(function(k){return !!nbTyping[k];});}
 function nbFmtToggle(k){
-  if(!nbMdRender){nbRawMd(k);return;}
+  if(!nbMdRender){nbRawFmt(k);return;}
   nbInlineToggle(k);
+}
+/* 字体颜色：选色即写 nbTyping.color，再按统一状态机切换（同色取消、异色改色） */
+function nbFmtColor(hex){
+  if(!nbMdRender){
+    nbTyping.color=nbTyping.color===hex?'':hex;
+    nbRawFmt('color');updateNbMdBtns();updateNbToolbar();return;
+  }
+  var found=nbInlineElAt('color',(window.getSelection()||{}).anchorNode);
+  if(found&&nbColorOf(found)===hex){nbTyping.color='';}
+  else{nbTyping.color=hex;}
+  nbInlineToggle('color');
+}
+function nbRawFmt(k){
+  if(k==='color'){
+    /* 原格式（MD 源码）模式用对称标记 `{hex|文字}`：选区套标记、光标处插空标记，再次点同色取消 */
+    var ed=document.getElementById('nbEdit'),R=nbRawRange();if(!ed||!R)return;
+    var text=ed.textContent,a=R.a,b=R.b,hex=nbTyping.color||'#27221C';
+    var OPEN='{'+hex+'|',CLOSE='}';
+    if(a===b){
+      var p=nbRawPair(text,a,b,OPEN,CLOSE);
+      if(p){nbSetRawSel(p.close+CLOSE.length,p.close+CLOSE.length);}
+      else{var ins=OPEN+CLOSE;text=text.slice(0,a)+ins+text.slice(b);ed.textContent=text;nbSetRawSel(a+OPEN.length,a+OPEN.length);}
+    }else{
+      var p2=nbRawPair(text,a,b,OPEN,CLOSE);
+      if(p2){
+        /* 取消：先删后标记再删前标记，位置不串 */
+        text=text.slice(0,p2.close)+text.slice(p2.close+CLOSE.length);
+        text=text.slice(0,p2.open)+text.slice(p2.open+OPEN.length);
+        nbSetRawSel(Math.max(0,a-OPEN.length),Math.max(0,b-OPEN.length-CLOSE.length));
+      }else{
+        var picked=text.slice(a,b);
+        text=text.slice(0,a)+OPEN+picked+CLOSE+text.slice(b);
+        nbSetRawSel(a+OPEN.length,a+OPEN.length+picked.length);
+      }
+      ed.textContent=text;
+    }
+    nbAuto();updateNbMdBtns();return;
+  }
+  nbRawMd(k);
 }
 /* 兼容旧调用：字体面板传入 (cmd,k)，统一收敛到同一引擎 */
 function nbFmtCmd(cmd,k){nbFmtToggle(k||cmd);}
@@ -6348,7 +6390,7 @@ function nbFmtCmd(cmd,k){nbFmtToggle(k||cmd);}
  * 选区：起点在壳内 → 一次剥掉选区覆盖的全部同类壳；否则 → 剥掉内部同类壳后整段包一层（不叠加）
  */
 function nbInlineTag(k){
-  if(k==='hl')return 'span';
+  if(k==='hl'||k==='color')return 'span';
   if(k==='code')return 'code';
   if(k==='link')return 'a';
   return (NB_MD_TAGS[k]||[])[0]||k; /* b / i / u / strike */
@@ -6357,6 +6399,7 @@ function nbInlineTag(k){
 function nbIsInline(k,el){
   if(!el||el.nodeType!==1)return false;
   if(k==='hl')return !!el.classList&&el.classList.contains('nb-hl');
+  if(k==='color')return !!el.classList&&el.classList.contains('nb-color');
   var tags=NB_MD_TAGS[k]||[nbInlineTag(k)],t=(el.tagName||'').toLowerCase();
   for(var i=0;i<tags.length;i++)if(t===tags[i])return true;
   return false;
@@ -6373,6 +6416,7 @@ function nbInlineElAt(k,node){
 function nbMakeInline(k){
   var el=document.createElement(nbInlineTag(k));
   if(k==='hl')el.className='nb-hl';
+  if(k==='color'){el.className='nb-color';el.setAttribute('style','color:'+(nbTyping.color||'#27221C'));}
   if(k==='link')el.setAttribute('href','https://');
   return el;
 }
@@ -6406,21 +6450,24 @@ function nbInlineToggle(k){
   var found=nbInlineElAt(k,r.startContainer);
   if(r.collapsed){
     /* 光标已在同类格式壳内 → 本次是关闭；不在 → 本次是开启 */
-    nbTyping[k]=!found;
+    if(k==='color'&&found)nbTyping.color='';
+    else nbTyping[k]=!found;
     updateNbToolbar();updateNbMdBtns();
     return;
   }else{
+    var cancel=!!found;
+    if(found&&k==='color'&&nbColorOf(found)!==nbColorHex(nbTyping.color||''))found=null;
     /* 选区：一次完成，绝不叠加 */
     var frag=r.extractContents();
     nbStripFrag(k,frag);
     var last=frag.lastChild;
-    if(found){
-      /* 取消：extractContents 后塌陷点可能仍在壳内，必须把内容插到壳外 */
-      if(found.contains(r.startContainer)&&found.parentNode)found.parentNode.insertBefore(frag,found.nextSibling);
+    if(cancel){
+      /* 取消：把剥掉格式壳的内容插到编辑器里，绝不留在壳内 */
+      if(found&&found.contains(r.startContainer)&&found.parentNode)found.parentNode.insertBefore(frag,found.nextSibling);
       else r.insertNode(frag);
       if(last&&last.nodeType===3)nbCaretAtNode(last,last.nodeValue.length);
       else if(last)nbCaretAfter(last);
-      var sel=k==='hl'?'.nb-hl':(NB_MD_TAGS[k]||[nbInlineTag(k)]).join(',');
+      var sel=k==='hl'?'.nb-hl':k==='color'?'.nb-color':(NB_MD_TAGS[k]||[nbInlineTag(k)]).join(',');
       var empty=ed.querySelectorAll(sel);
       for(var ei=empty.length-1;ei>=0;ei--){
         var sh=empty[ei];
@@ -6449,9 +6496,9 @@ function nbBeforeInput(e){
   /* 连续输入：光标正好停在上一个同格式壳末尾时并入同一壳，避免「k k k」碎成多个单字符代码块 */
   var host=nbMergeHost(ed,r,active);
   if(host){
-    var t=document.createTextNode(e.data);
-    host.parentNode.insertBefore(t,host.nextSibling);
-    nbCaretAtNode(t,t.nodeValue.length);
+    /* host 是壳内的文本节点，光标在其末尾：直接续写，保持同一个壳 */
+    host.nodeValue+=e.data;
+    nbCaretAtNode(host,host.nodeValue.length);
     nbSaveRange();nbAuto();updateNbToolbar();updateNbMdBtns();return;
   }
   var tn=document.createTextNode(e.data),core=tn;
@@ -6490,12 +6537,18 @@ function nbMergeHost(ed,r,active){
   if(!active.length||!r.collapsed)return null;
   var c=r.startContainer,off=r.startOffset;
   if(c.nodeType!==3||off!==c.nodeValue.length)return null;  /* 必须在文本节点末尾 */
-  var target=active.slice().sort().join('|'),el=c.parentNode,inner=null;
+  var target=active.map(function(k){return k==='color'?('color:'+nbColorHex(nbTyping.color||'#27221C')):k;}).sort().join('|');
+  var el=c.parentNode,inner=null;
   while(el&&el!==ed){
     if(el.nodeType===1&&nbIsFmtShell(el)){
       var chain=[],p=el;
       while(p&&p!==ed){if(p.nodeType===1&&nbIsFmtShell(p))chain.push(p);p=p.parentNode;}
-      if(chain.map(function(x){return nbFmtKeyOf(x);}).sort().join('|')===target){inner=el;break;}
+      /* color 是带值格式：只有颜色一致才算同款壳，避免红字续写进蓝字壳 */
+      var chainKeys=chain.map(function(x){
+        var k=nbFmtKeyOf(x);
+        return k==='color'?('color:'+nbColorOf(x)):k;
+      }).sort().join('|');
+      if(chainKeys===target){inner=el;break;}
     }
     el=el.parentNode;
   }
@@ -6506,9 +6559,21 @@ function nbMergeHost(ed,r,active){
   if(nbHasFrag(post.cloneContents()))return null;
   return c;
 }
+/* 颜色值归一为小写 hex，用于同色合并/异色区分与按钮回填 */
+function nbColorHex(v){
+  v=String(v||'');
+  var m=v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if(m){var h=m[1];return '#'+(h.length===3?h.split('').map(function(c){return c+c;}).join(''):h).toLowerCase();}
+  var rgb=v.match(/(\d+),\s*(\d+),\s*(\d+)/);
+  if(rgb)return '#'+[rgb[1],rgb[2],rgb[3]].map(function(n){return ('0'+parseInt(n,10).toString(16)).slice(-2);}).join('');
+  return v.toLowerCase();
+}
+/* 取颜色壳的颜色值 */
+function nbColorOf(el){return nbColorHex((el.style&&el.style.color)||'');}
 /* 反查一个 DOM 壳属于哪个格式 key */
 function nbFmtKeyOf(el){
   if(el.classList&&el.classList.contains('nb-hl'))return 'hl';
+  if(el.classList&&el.classList.contains('nb-color'))return 'color';
   var t=(el.tagName||'').toLowerCase();
   if(t==='code')return 'code';if(t==='a')return 'link';
   for(var i=0;i<NB_INLINE_KEYS.length;i++){
@@ -6560,7 +6625,7 @@ function nbShellAt(ed,node){
 }
 function nbIsFmtShell(el){
   if(!el||el.nodeType!==1)return false;
-  if(el.classList&&el.classList.contains('nb-hl'))return true;
+  if(el.classList&&(el.classList.contains('nb-hl')||el.classList.contains('nb-color')))return true;
   return /^(CODE|A|B|I|U|STRIKE|STRONG|EM|S|DEL)$/.test(el.tagName||'');
 }
 /* 删除后只清理删空的格式壳，不插锚点、不移动光标、不重排内容，
@@ -6670,9 +6735,14 @@ function nbTool(k){
       '<div class="grp"><div class="gl">字号</div><div class="nbe-sizes">'+
       [12,14,16,18,20,24,30].map(function(s){return '<div class="nbe-sz'+(s===16?' on':'')+'" onmousedown="event.preventDefault()" onclick="nbFontSize('+s+',this)">'+s+'</div>';}).join('')+
       '</div></div><div class="grp"><div class="gl">字体颜色</div><div class="nbe-colors">'+
-      [['#27221C','黑'],['#6E6455','灰'],['#BE3E2B','红'],['#C4972C','黄'],['#5E8C5B','绿'],['#33577F','蓝']].map(function(c){
-        return '<div class="nbe-co" style="background:'+c[0]+'" title="'+c[1]+'" onmousedown="event.preventDefault()" onclick="nbExec(\'foreColor\',\''+c[0]+'\')"></div>';
+      NB_COLORS.map(function(c,i){
+        return '<div class="nbe-co" id="nbFmt_co'+i+'" style="background:'+c[0]+'" title="'+c[1]+'" onmousedown="event.preventDefault()" onclick="nbFmtColor(\''+c[0]+'\')"></div>';
       }).join('')+'</div></div></div>';
+    /* 字体颜色按钮回填当前色 */
+    NB_COLORS.forEach(function(c,i){
+      var coe=document.getElementById('nbFmt_co'+i);
+      if(coe)coe.classList.toggle('on',!!nbTyping.color&&nbColorHex(nbTyping.color)===nbColorHex(c[0]));
+    });
   }else if(k==='para'){
     h='<div class="nbe-panel"><div class="grp"><div class="gl">对齐方式</div><div class="nbe-aligns">'+
       '<div class="nbe-al on" id="nbFmt_al" onmousedown="event.preventDefault()" onclick="nbAlign(\'justifyLeft\',this)">'+NB_SVG.alignL+'</div>'+
@@ -6957,23 +7027,43 @@ function nbRawMarks(line,marker){
   return out;
 }
 /* 当前光标/选区是否落在某个行内标记对内；返回标记对的绝对位置 */
-function nbRawPair(text,a,b,marker){
+function nbRawPair(text,a,b,marker,closeMarker){
   var L=nbRawLine(text,a),L2=nbRawLine(text,Math.max(a,b));
   var line=text.slice(L.s,Math.max(L.e,L2.e)),marks=nbRawMarks(line,marker);
   var s=a-L.s,e=b-L.s,n=marker.length,found=null;
   if(a===b){
     var before=marks.filter(function(i){return i+n<=s;});
     var after=marks.filter(function(i){return i>=s;});
-    /* 光标前的标记数为奇数 => 正处在标记内部 */
-    if(before.length%2===1&&after.length)found={open:before[before.length-1],close:after[0]};
+    if(closeMarker){
+      /* 非对称标记（如 {#hex| ... }）：取光标前最近的开标记、之后最近的闭标记 */
+      var cm=nbRawMarks(line,closeMarker);
+      var op=before[before.length-1];
+      if(op!==undefined){
+        for(var ci=0;ci<cm.length;ci++)if(cm[ci]>op){found={open:op,close:cm[ci]};break;}
+      }
+    }else if(before.length%2===1&&after.length){
+      /* 光标前的标记数为奇数 => 正处在标记内部 */
+      found={open:before[before.length-1],close:after[0]};
+    }
   }else{
     var bf=marks.filter(function(i){return i+n<=s;});
-    var af=marks.filter(function(i){return i>=e;});
-    if(bf.length&&af.length){
-      var o=bf[bf.length-1],c=af[0];
-      if(!marks.some(function(i){return i>o&&i<c;}))found={open:o,close:c};
+    if(closeMarker){
+      var cm2=nbRawMarks(line,closeMarker),o2=bf[bf.length-1];
+      if(o2!==undefined){
+        for(var cj=0;cj<cm2.length;cj++)if(cm2[cj]>=e){found={open:o2,close:cm2[cj]};break;}
+      }
+      if(!found&&line.slice(s,s+n)===marker){
+        var ce=line.indexOf(closeMarker,s+n);
+        if(ce>=e)found={open:s,close:ce};
+      }
+    }else{
+      var af=marks.filter(function(i){return i>=e;});
+      if(bf.length&&af.length){
+        var o=bf[bf.length-1],c=af[0];
+        if(!marks.some(function(i){return i>o&&i<c;}))found={open:o,close:c};
+      }
+      if(!found&&line.slice(s,s+n)===marker&&line.slice(e-n,e)===marker&&e-s>2*n)found={open:s,close:e-n};
     }
-    if(!found&&line.slice(s,s+n)===marker&&line.slice(e-n,e)===marker&&e-s>2*n)found={open:s,close:e-n};
   }
   return found?{open:L.s+found.open,close:L.s+found.close}:null;
 }
@@ -7144,6 +7234,7 @@ function nbMdInline(s){
   var x=nbEscMd(s);
   x=x.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,function(m,a,u){return '<img src="'+nbSafeHref(u)+'" alt="'+a+'">';});
   x=x.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,function(m,t,u){return '<a href="'+nbSafeHref(u)+'">'+t+'</a>';});
+  x=x.replace(/\{(#[0-9a-fA-F]{3,6})\|([^{}]+)\}/g,function(m,c,t){return '<span class="nb-color" style="color:'+c+'">'+t+'</span>';});
   x=x.replace(/`([^`]+)`/g,'<code>$1</code>');
   x=x.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_]+)__/g,'<strong>$1</strong>');
   x=x.replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/_([^_]+)_/g,'<em>$1</em>');
@@ -7255,6 +7346,12 @@ function nbHtmlToMd(html){
     for(var q=0;q<hls.length;q++){
       var sp=hls[q];
       sp.parentNode.replaceChild(document.createTextNode('=='+sp.textContent+'=='),sp);
+    }
+    /* 颜色 span 还原成 {#hex|字符}，往返渲染不丢色 */
+    var csp=box.querySelectorAll('.nb-color');
+    for(var ci=0;ci<csp.length;ci++){
+      var cs=csp[ci],cv=nbColorOf(cs);
+      cs.parentNode.replaceChild(document.createTextNode('{'+cv+'|'+(cs.textContent||'')+'}'),cs);
     }
     h=box.innerHTML;
   }catch(e){}
